@@ -81,6 +81,8 @@ go run ./sparq-tool/cmd/sparq-tool dev app --file sparq-app/sparq.dev.yaml
 
 独立克隆时将 `backend.watch_file` 改为 `config/sparq.watch.yaml`，该配置只监听当前应用，不要求相邻框架仓库。
 
+在开发 workspace 中联调尚未发布的设计器，使用根目录 `make dev-87`。该命令先构建本地公共前端包，再读取 [sparq.designer.dev.yaml](sparq.designer.dev.yaml)，统一启动后端 19090 与设计器前端 5187。前端执行 `pnpm dev:test`，加载本地构建产物并将同源 API 请求代理到后端，无需发布 npm。后端沿用 workspace 源码监听和当前开发实例；Ctrl+C 停止本次启动的全部进程。首次运行前需要安装 `packages/sparq-frontend` 与 `sparq-admin` 的依赖并完成实例安装；端口已占用时先停止原有实例。
+
 已安装新版工具后，可以将上面的 `go run ./sparq-tool/cmd/sparq-tool` 替换为 `sparq-tool`。旧版工具不识别新增 `admin` 字段，请先使用源码入口。只需启动后端时仍可在 `sparq-app/` 执行 `make dev`。正式构建路径继续使用 `build.yaml` 的 `admin.path`、`frontend.path`，与开发进程配置独立。
 
 ## 构建

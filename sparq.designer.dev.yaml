@@ -1,0 +1,20 @@
+# 从 workspace 执行 make dev-87，加载本地设计器构建产物。
+target:
+  kind: application
+
+backend:
+  watch_file: config/sparq.workspace.watch.yaml
+
+admin:
+  mode: source-dev
+  cwd: ../sparq-admin
+  command: pnpm dev:test
+  url: http://127.0.0.1:5187
+  api_proxy_target: http://127.0.0.1:19090
+  env:
+    # 浏览器使用当前开发页面的同源 API，由 Vite 代理到后端。
+    VITE_SPARQ_ADMIN_API_BASE_URL: ""
+  timeout: 60s
+
+frontend:
+  mode: disabled
