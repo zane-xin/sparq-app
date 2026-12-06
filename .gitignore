@@ -23,3 +23,6 @@ go.work
 go.work.sum
 __pycache__/
 *.pyc
+
+# Cloud 宿主凭据仅保存在本地实例。
+storage/credentials/
