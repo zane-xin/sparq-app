@@ -23,25 +23,15 @@ storage/tmp/themes/       # 主题下载和解压临时目录
 
 ## 启动
 
-从仓库根目录运行：
+在 `sparq-app/` 目录内查看当前应用的全部命令、单条命令的选项，或在前台启动实例：
 
 ```bash
-go run ./sparq-app/cmd/sparq
+go run ./cmd/sparq --help
+go run ./cmd/sparq schema:publish --help
+go run ./cmd/sparq run
 ```
 
-构建后运行：
-
-```bash
-make build
-./bin/sparq
-```
-
-也可以在 `sparq-app` 目录内运行：
-
-```bash
-cd sparq-app
-go run ./cmd/sparq
-```
+不带参数执行时默认运行 `run`，按 Ctrl+C 停止前台应用。构建后在相同目录执行 `./bin/sparq run`。已安装实例可执行 `./bin/sparq route:list` 查看应用路由；`./bin/sparq plugin:list` 通过本机控制通道查询正在运行的宿主。命令接入及自定义模块示例见 [Sparq CLI](https://github.com/zane-xin/sparq/tree/main/cli)。
 
 ## 同时开发后端和 Admin Shell
 
@@ -56,7 +46,7 @@ pnpm --dir sparq-admin install
 如果实例尚未安装，先单独启动后端：
 
 ```bash
-go run ./sparq-app/cmd/sparq serve --root sparq-app --config config/app.yaml --env dev --addr 127.0.0.1:19090
+go run ./sparq-app/cmd/sparq run --root sparq-app --config config/app.yaml --env dev --addr 127.0.0.1:19090
 ```
 
 访问 `http://127.0.0.1:19090/`，按页面提示进入 `/__install__` 完成安装，然后 Ctrl+C 停止后端。联调使用运行态 `/__healthz__` 判断后端就绪；安装阶段尚无该接口，不能直接等待联调命令完成安装。

@@ -30,7 +30,7 @@ endif
 
 CONFIG ?= config/app.yaml
 ENV ?= dev
-DEV_ARGS ?= serve --config $(CONFIG) --env $(ENV)
+DEV_ARGS ?= run --config $(CONFIG) --env $(ENV)
 ARGS ?=
 
 PLATFORMS ?= linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64

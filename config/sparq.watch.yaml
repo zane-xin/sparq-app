@@ -5,7 +5,7 @@ build:
   command: go build -o tmp/sparq-dev ./cmd/sparq
 
 run:
-  command: exec ./tmp/sparq-dev serve --config config/app.yaml --env dev --addr 127.0.0.1:19090
+  command: exec ./tmp/sparq-dev run --config config/app.yaml --env dev --addr 127.0.0.1:19090
 
 watch:
   paths: [.]

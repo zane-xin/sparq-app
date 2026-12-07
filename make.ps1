@@ -122,7 +122,7 @@ switch ($Target) {
     }
     "dev" {
         # 开发启动使用宿主平台和开发配置，不写入发布目录。
-        $devArgs = @("run", $Cmd, "serve", "--config", $Config, "--env", $EnvName)
+        $devArgs = @("run", $Cmd, "run", "--config", $Config, "--env", $EnvName)
         Invoke-Go $devArgs $HostGOOS $HostGOARCH
     }
     "run" {

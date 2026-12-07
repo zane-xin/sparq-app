@@ -146,7 +146,7 @@ schema:
   auto_publish_initial: true
   # auto_publish_non_destructive code schema 后续发生非破坏性变更时自动发布。
   auto_publish_non_destructive: true
-  # 破坏性计划使用 sparq schema apply <resource> 显式检查并确认。
+  # 破坏性计划使用 sparq schema:apply <resource> 显式检查并确认。
   # scope.enabled 要求每个 Runtime 业务资源显式注册动作权限和归属字段；未完成注册前保持关闭。
   scope:
     enabled: false
