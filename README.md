@@ -1,10 +1,11 @@
 # Sparq App
 
-`sparq-app` 是 Sparq 默认壳，负责默认启动入口、运行配置和本地运行数据。入口通过公开 CLI 创建唯一的 Kernel 应用并挂载 Sparq 默认功能组合，安装向导也复用 Kernel 的 HTTP 生命周期。
+`sparq-app` 是 Sparq 默认壳，负责默认启动入口、运行配置和本地运行数据。入口调用 `kernel.Run(bootstrap.Options())`。模块清单位于 [bootstrap/bootstrap.go](bootstrap/bootstrap.go)。
 
 ## 目录
 
 ```text
+bootstrap/bootstrap.go    # 应用信息、HTTP 服务选项和模块清单
 cmd/sparq/                # 默认启动入口和生成的本地插件 Bundle 装配文件
 config/                   # 默认 app 和 plugins 配置
 public/admin/             # 构建后的 Admin Shell 静态资源
@@ -32,6 +33,19 @@ go run ./cmd/sparq run
 ```
 
 不带参数执行时默认运行 `run`，按 Ctrl+C 停止前台应用。构建后在相同目录执行 `./bin/sparq run`。已安装实例可执行 `./bin/sparq route:list` 查看应用路由；`./bin/sparq plugin:list` 通过本机控制通道查询正在运行的宿主。命令接入及自定义模块示例见 [Sparq CLI](https://github.com/zane-xin/sparq/tree/main/cli)。
+
+## 接入应用自己的模块
+
+例如，应用里的订单包已通过 `orders.Module()` 返回 `module.Definition`，在 `bootstrap/bootstrap.go` 中导入该包，并把它加入 `Options()` 的模块清单。
+
+```go
+Modules: []module.Definition{
+	sparq.Default(),
+	orders.Module(),
+},
+```
+
+订单模块通过 `Commands` 声明的命令会出现在 `go run ./cmd/sparq --help` 里。通过 `Initialize` 注册的路由可在已安装实例运行 `go run ./cmd/sparq route:list` 查看。需要参与安装向导和平台迁移的可选模块，通过 `sparq.Default(sparq.WithModules(...))` 的候选清单声明。
 
 ## 同时开发后端和 Admin Shell
 

@@ -2,7 +2,10 @@ module github.com/zane-xin/sparq-app
 
 go 1.27.0
 
-require github.com/zane-xin/sparq v0.2.0
+require (
+	github.com/zane-xin/sparq v0.2.0
+	github.com/zane-xin/sparq-kernel v0.2.0
+)
 
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
@@ -29,7 +32,6 @@ require (
 	github.com/xuri/efp v0.0.3-0.20260924042702-217b81952dec // indirect
 	github.com/xuri/excelize/v2 v2.11.1 // indirect
 	github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9 // indirect
-	github.com/zane-xin/sparq-kernel v0.2.0 // indirect
 	github.com/zane-xin/sparq-protocol v0.2.0 // indirect
 	go.uber.org/atomic v1.11.0 // indirect
 	golang.org/x/crypto v0.58.0 // indirect

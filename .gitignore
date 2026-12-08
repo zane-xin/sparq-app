@@ -1,6 +1,7 @@
 .DS_Store
 .cache/
 bin/
+/sparq
 dist/
 public/admin/
 public/assets/captcha/

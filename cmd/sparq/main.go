@@ -1,7 +1,10 @@
 package main
 
-import "github.com/zane-xin/sparq/cli"
+import (
+	"github.com/zane-xin/sparq-app/bootstrap"
+	"github.com/zane-xin/sparq-kernel"
+)
 
 func main() {
-	cli.Main(cli.Options{Name: "sparq"})
+	kernel.Run(bootstrap.Options())
 }
