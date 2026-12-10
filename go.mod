@@ -3,7 +3,7 @@ module github.com/zane-xin/sparq-app
 go 1.27.0
 
 require (
-	github.com/zane-xin/sparq v0.3.1
+	github.com/zane-xin/sparq v0.3.2
 	github.com/zane-xin/sparq-kernel v0.3.0
 )
 
