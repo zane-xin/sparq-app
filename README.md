@@ -113,7 +113,7 @@ make release VERSION=0.1.0
 
 `release` 会将 `VERSION` 自动注入 CLI 版本（例如 `v0.1.0`）。如需追加其他 Go linker flags，可通过 `LDFLAGS` 传入。
 
-统一使用 `production` 构建标签选择生产能力集合。默认壳正式发布同时包含 MySQL 和 PostgreSQL，不包含 SQLite：
+默认壳的普通构建和正式发布都包含 MySQL、PostgreSQL、SQLite 三种数据库驱动：
 
 ```bash
 make release VERSION=0.2.0
@@ -121,13 +121,13 @@ make release VERSION=0.2.0
 make build TAGS=production
 ```
 
-`make build`、`go build` 和 `go test` 不加标签时保留 SQLite、MySQL、PostgreSQL 三个驱动，便于本地开发和测试。`release` 与 `release-optimized` 默认使用 `RELEASE_TAGS=production`。
+`release` 与 `release-optimized` 默认使用 `RELEASE_TAGS=production`。该标签保留给跨模块生产扩展能力，不再改变内置数据库驱动集合。
 
 `production` 是跨模块的生产构建约定，后续确有开发专用能力时沿用该标签；它与运行配置 `app.env`、版本号和调试符号开关独立。旧的数据库专用构建标签已移除。
 
 插件构建默认使用 `go.tags: production`，测试阶段默认不加标签；本地调试 Runner 可显式设置 `go.tags: ""`。自定义标签会替换默认值，生产扩展标签应写为 `production,custom`。
 
-生产安装时选择 MySQL 或 PostgreSQL，安装器只展示当前二进制已注册的驱动。基础 SQLite 连接仅在被默认连接或连接组引用时启用，安装配置切换到其他数据库后不会额外打开 SQLite。已有 SQLite 安装需要先迁移到 MySQL/PostgreSQL，或继续使用无标签的开发构建；仅修改 `app.env` 不会加入驱动。配置引用未编入的驱动时，启动会返回 `not included in this build` 错误。
+生产安装可以选择 MySQL、PostgreSQL 或 SQLite，安装器只展示当前二进制已注册的驱动。SQLite 连接仅在被默认连接或连接组引用时启用，安装配置切换到其他数据库后不会额外打开 SQLite。配置引用未注册的自定义驱动时，启动会返回驱动未注册错误。
 
 正式分发时可以使用精简构建，默认关闭 CGO 并通过 `-s -w -buildid=` 去除符号表、DWARF 调试信息和构建 ID：
 

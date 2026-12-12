@@ -92,7 +92,7 @@ database:
   connections:
     sqlite:
       # 仅被 default 或 groups 引用时启用，安装切换数据库后不会额外打开 SQLite。
-      # driver sqlite 仅用于源码开发和测试，production 构建不包含此驱动。
+      # driver sqlite 在所有构建中可用，适合本地文件数据库场景。
       driver: sqlite
       # dsn sqlite 连接串。相对路径按应用根目录解析。
       dsn: "storage/database/sparq.sqlite?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
