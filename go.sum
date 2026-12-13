@@ -74,12 +74,6 @@ github.com/xuri/excelize/v2 v2.11.1 h1:tm/FVufArvfUiJXJtGv8jna/zZS1t9Uji2ImsnS9i
 github.com/xuri/excelize/v2 v2.11.1/go.mod h1:NQLBThVu4BB7tYM8wJIBj2dZsptXbDW4WyrFlL8YLZQ=
 github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9 h1:+C0TIdyyYmzadGaL/HBLbf3WdLgC29pgyhTjAT/0nuE=
 github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9/go.mod h1:WwHg+CVyzlv/TX9xqBFXEZAuxOPxn2k1GNHwG41IIUQ=
-github.com/zane-xin/sparq v0.3.2 h1:pPnkI+peMybadPIqmh71zIKogp2O+ljGAFAxbNiEjhI=
-github.com/zane-xin/sparq v0.3.2/go.mod h1:ACOr6v/k75XurDVb/hJPUw4Aezow/wVemqo/0cZkqqw=
-github.com/zane-xin/sparq-kernel v0.3.0 h1:RgEGsMWTSiy5ADIhe/vnHxG8Z1jcsD2Fyfe2qoFFPvM=
-github.com/zane-xin/sparq-kernel v0.3.0/go.mod h1:+QJgN/VGe43jcF/9dqGfww3uE44XEZfoeHh8H8pangs=
-github.com/zane-xin/sparq-protocol v0.3.0 h1:aTXwqH/iovFzAnTR3+FBsPKwcw7IZjcGcoUC8UlnJ5I=
-github.com/zane-xin/sparq-protocol v0.3.0/go.mod h1:aC0VxgZjyenb3Dx6h38lHIEGlNrOD8H9++h72SSzc3E=
 github.com/zeebo/xxh3 v1.1.0 h1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=
 github.com/zeebo/xxh3 v1.1.0/go.mod h1:IisAie1LELR4xhVinxWS5+zf1lA4p0MW4T+w+W07F5s=
 go.uber.org/atomic v1.11.0 h1:ZvwS0R+56ePWxUNi+Atn9dWONBPp/AUETXlHW0DxSjE=

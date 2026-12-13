@@ -1,6 +1,6 @@
 # Sparq App
 
-`sparq-app` 是 Sparq 默认壳，负责默认启动入口、运行配置和本地运行数据。入口调用 `kernel.Run(bootstrap.Options())`。模块清单位于 [bootstrap/bootstrap.go](bootstrap/bootstrap.go)。
+`sparq-app` 是 Sparq 默认壳，负责默认启动入口、运行配置和本地运行数据。入口调用 `sparq.Run(bootstrap.Options())`。模块清单位于 [bootstrap/bootstrap.go](bootstrap/bootstrap.go)。
 
 ## 目录
 
@@ -81,7 +81,7 @@ go run ./sparq-tool/cmd/sparq-tool dev app --file sparq-app/sparq.dev.yaml
 
 `--dry-run` 仅校验配置、路径和启动顺序，不启动服务或检查端口占用。正式启动会先构建并等待后端健康检查，再启动 Shell；看到就绪提示后访问 `http://127.0.0.1:5188`。工具显式注入 API 代理，覆盖 Shell `.env` 中的旧地址。Ctrl+C 或任一开发进程退出会停止本次启动的全部进程；已占用端口会在启动前报错，请先停止之前手动启动的实例。
 
-开发 workspace 的 `sparq.dev.yaml` 使用`config/sparq.workspace.watch.yaml`，同时监听默认壳及 `sparq`、`sparq-kernel`、`sparq-protocol` 源码（Schema/Blade 已合入 Kernel），包含 Go 文件和通过 `go:embed` 编入后端的 `*.schema.json`、`*.schema.jsonc` 声明，变更后重新构建 `tmp/sparq-dev`；Shell 使用 Vite HMR。字典编码等 Schema 字段名称由后端返回，后端重新构建并在启动时同步资源后才能更新，仅刷新浏览器不会重新读取磁盘上的 Schema 声明。更换监听配置后需停止原联调进程再执行 `make dev-app`，否则旧进程仍使用原监听范围。
+开发 workspace 的 `sparq.dev.yaml` 使用`config/sparq.workspace.watch.yaml`，同时监听默认壳及 `sparq-platform`、`sparq`、`sparq-protocol` 源码（Schema/Blade 已合入 Sparq），包含 Go 文件和通过 `go:embed` 编入后端的 `*.schema.json`、`*.schema.jsonc` 声明，变更后重新构建 `tmp/sparq-dev`；Shell 使用 Vite HMR。字典编码等 Schema 字段名称由后端返回，后端重新构建并在启动时同步资源后才能更新，仅刷新浏览器不会重新读取磁盘上的 Schema 声明。更换监听配置后需停止原联调进程再执行 `make dev-app`，否则旧进程仍使用原监听范围。
 
 独立克隆时将 `backend.watch_file` 改为 `config/sparq.watch.yaml`，该配置只监听当前应用，不要求相邻框架仓库。
 
@@ -209,7 +209,7 @@ admin:
 
 ### 工作台默认指标与个人调整
 
-工作台首次进入默认展示插件、数据模型、资源文件和主题四项指标，默认集合由 `sparq-kernel/admin.DefaultDashboardMetrics()` 的代码声明，并在创建 Admin Session 时传入。应用代码可调整该集合的来源、顺序、标题和概述，插件来源采用 `plugin:<插件编码>:<指标编码>`，例如 `plugin:shop:orders`；对应插件需先声明原生 `kind: metric` 组件及数据 Capability。这份声明只决定初始布局和“恢复默认”的结果，没有指标数量限制，不从 YAML 读取。
+工作台首次进入默认展示插件、数据模型、资源文件和主题四项指标，默认集合由 `sparq/admin.DefaultDashboardMetrics()` 的代码声明，并在创建 Admin Session 时传入。应用代码可调整该集合的来源、顺序、标题和概述，插件来源采用 `plugin:<插件编码>:<指标编码>`，例如 `plugin:shop:orders`；对应插件需先声明原生 `kind: metric` 组件及数据 Capability。这份声明只决定初始布局和“恢复默认”的结果，没有指标数量限制，不从 YAML 读取。
 
 用户点击工作台右侧设置按钮即可增减区块、拖拽或使用前移/后移排序、调整宽度和颜色，再保存为个人布局。插件指标在“添加区块”中选择，已展示项不能重复添加；未列入默认集合的指标初始隐藏，可手动加入。所有内置指标都保留在候选列表中。更改代码默认值不会覆盖已保存的个人顺序、尺寸和隐藏状态，用户可通过“恢复默认”预览新的初始布局并决定是否保存。
 
@@ -223,7 +223,7 @@ admin:
 sparq-app/storage/
 ```
 
-`run/` 与 `storage/` 属于默认壳实例，不属于 `github.com/zane-xin/sparq` 核心包。`sparq-tool package app` 生成的首次安装包包含 `config/app.yaml`、`config/app.example.yaml` 和已经构建的 `public/`，但会排除实例配置 `config/app.install.yaml` 和运行期插件资源 `public/admin/plugin-assets/`；`run/`、数据库、日志、插件包和更新临时目录由 Web 安装器或宿主首次运行时创建。
+`run/` 与 `storage/` 属于默认壳实例，不属于 `github.com/zane-xin/sparq-platform` 核心包。`sparq-tool package app` 生成的首次安装包包含 `config/app.yaml`、`config/app.example.yaml` 和已经构建的 `public/`，但会排除实例配置 `config/app.install.yaml` 和运行期插件资源 `public/admin/plugin-assets/`；`run/`、数据库、日志、插件包和更新临时目录由 Web 安装器或宿主首次运行时创建。
 
 ## 本地插件聚合
 

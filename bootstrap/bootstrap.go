@@ -3,17 +3,17 @@ package bootstrap
 
 import (
 	"github.com/zane-xin/sparq"
-	"github.com/zane-xin/sparq-kernel"
-	"github.com/zane-xin/sparq-kernel/module"
+	"github.com/zane-xin/sparq-platform"
+	"github.com/zane-xin/sparq/module"
 )
 
 // Options 为进程启动、命令发现和路由构建提供同一份模块清单。
-func Options() kernel.Options {
-	return kernel.Options{
-		Info:   module.Info{Name: "sparq", Version: sparq.Version()},
-		Server: &kernel.ServerOptions{},
+func Options() sparq.Options {
+	return sparq.Options{
+		Info:   module.Info{Name: "sparq", Version: platform.Version()},
+		Server: &sparq.ServerOptions{},
 		Modules: []module.Definition{
-			sparq.Default(),
+			platform.Default(),
 		},
 	}
 }

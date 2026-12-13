@@ -19,13 +19,13 @@ LDFLAGS ?=
 RELEASE_LDFLAGS ?= $(LDFLAGS)
 
 ifneq ($(VERSION),dev)
-RELEASE_LDFLAGS += -X github.com/zane-xin/sparq.version=v$(VERSION)
-RELEASE_LDFLAGS += -X github.com/zane-xin/sparq/internal/buildmanifest.HostVersion=v$(VERSION)
-RELEASE_LDFLAGS += -X github.com/zane-xin/sparq/internal/buildmanifest.Distribution=official
-RELEASE_LDFLAGS += -X github.com/zane-xin/sparq/internal/buildmanifest.HostOwnership=managed
-RELEASE_LDFLAGS += -X github.com/zane-xin/sparq/internal/buildmanifest.HostUpdatePolicy=automatic
-RELEASE_LDFLAGS += -X github.com/zane-xin/sparq/internal/buildmanifest.AdminOwnership=managed
-RELEASE_LDFLAGS += -X github.com/zane-xin/sparq/internal/buildmanifest.AdminUpdatePolicy=automatic
+RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform.version=v$(VERSION)
+RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.HostVersion=v$(VERSION)
+RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.Distribution=official
+RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.HostOwnership=managed
+RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.HostUpdatePolicy=automatic
+RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.AdminOwnership=managed
+RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.AdminUpdatePolicy=automatic
 endif
 
 CONFIG ?= config/app.yaml

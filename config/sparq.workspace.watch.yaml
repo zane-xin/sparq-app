@@ -11,8 +11,8 @@ run:
 watch:
   paths:
     - .
+    - ../packages/sparq-platform
     - ../packages/sparq
-    - ../packages/sparq-kernel
     - ../packages/sparq-protocol
   # Schema 声明通过 go:embed 编入后端，修改后同样需要重新构建。
   include: ["**/*.go", "**/*.schema.json", "**/*.schema.jsonc", "**/go.mod", "**/go.sum", "config/*.yaml"]

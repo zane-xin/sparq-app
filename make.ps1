@@ -43,13 +43,13 @@ $ReleaseLdFlags = $LdFlags
 if ($Version -ne "dev") {
     if ($ReleaseLdFlags) { $ReleaseLdFlags += " " }
     $ReleaseLdFlags += @(
-        "-X github.com/zane-xin/sparq.version=v$Version",
-        "-X github.com/zane-xin/sparq/internal/buildmanifest.HostVersion=v$Version",
-        "-X github.com/zane-xin/sparq/internal/buildmanifest.Distribution=official",
-        "-X github.com/zane-xin/sparq/internal/buildmanifest.HostOwnership=managed",
-        "-X github.com/zane-xin/sparq/internal/buildmanifest.HostUpdatePolicy=automatic",
-        "-X github.com/zane-xin/sparq/internal/buildmanifest.AdminOwnership=managed",
-        "-X github.com/zane-xin/sparq/internal/buildmanifest.AdminUpdatePolicy=automatic"
+        "-X github.com/zane-xin/sparq-platform.version=v$Version",
+        "-X github.com/zane-xin/sparq-platform/internal/buildmanifest.HostVersion=v$Version",
+        "-X github.com/zane-xin/sparq-platform/internal/buildmanifest.Distribution=official",
+        "-X github.com/zane-xin/sparq-platform/internal/buildmanifest.HostOwnership=managed",
+        "-X github.com/zane-xin/sparq-platform/internal/buildmanifest.HostUpdatePolicy=automatic",
+        "-X github.com/zane-xin/sparq-platform/internal/buildmanifest.AdminOwnership=managed",
+        "-X github.com/zane-xin/sparq-platform/internal/buildmanifest.AdminUpdatePolicy=automatic"
     ) -join " "
 }
 
