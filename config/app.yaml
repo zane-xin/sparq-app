@@ -113,8 +113,8 @@ database:
 
 schema:
     # 是否执行自动迁移
-    auto_migrate: true
-    # auto_publish_initial code schema 首次创建资源后自动检查并发布，用于安装/首次启动时创建运行时表。
+    auto_migrate: false
+    # auto_publish_initial code schema 首次创建资源后自动检查并发布，用于安装或执行 migrate 时创建运行时表。
     auto_publish_initial: true
     # auto_publish_non_destructive code schema 后续发生非破坏性变更时自动发布，例如新增非破坏性字段或仅调整展示配置。
     # 生产环境如果希望先人工确认 migration_plan，可改为 false。

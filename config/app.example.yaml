@@ -140,8 +140,8 @@ database:
   #     read_strategy: first
 
 schema:
-  # auto_migrate 启动时自动创建 schema 元数据表。
-  auto_migrate: true
+  # auto_migrate 仅用于显式允许启动时创建元数据表，默认由 migrate 负责。
+  auto_migrate: false
   # auto_publish_initial code schema 首次创建资源后自动检查并发布。
   auto_publish_initial: true
   # auto_publish_non_destructive code schema 后续发生非破坏性变更时自动发布。

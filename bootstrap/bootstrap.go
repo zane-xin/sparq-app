@@ -1,19 +1,20 @@
-// Package bootstrap 声明默认壳的应用信息和随程序编译的模块。
+// Package bootstrap 声明默认壳的应用信息和随程序编译的扩展包。
 package bootstrap
 
 import (
 	"github.com/zane-xin/sparq"
 	"github.com/zane-xin/sparq-platform"
-	"github.com/zane-xin/sparq/module"
 )
 
-// Options 为进程启动、命令发现和路由构建提供同一份模块清单。
-func Options() sparq.Options {
+// Options 为进程启动、命令发现和路由构建提供同一份扩展包清单。
+// 默认壳无需生成本地插件文件，定制入口可通过 platform.WithPlugins 指定清单。
+func Options(options ...platform.Option) sparq.Options {
 	return sparq.Options{
-		Info:   module.Info{Name: "sparq", Version: platform.Version()},
-		Server: &sparq.ServerOptions{},
-		Modules: []module.Definition{
-			platform.Default(),
+		Info:       sparq.Info{Name: "sparq", Version: platform.Version()},
+		Server:     &sparq.ServerOptions{},
+		Background: sparq.DefaultBackground(),
+		Packages: []sparq.Package{
+			platform.Default(options...),
 		},
 	}
 }

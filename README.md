@@ -1,11 +1,11 @@
 # Sparq App
 
-`sparq-app` 是 Sparq 默认壳，负责默认启动入口、运行配置和本地运行数据。入口调用 `sparq.Run(bootstrap.Options())`。模块清单位于 [bootstrap/bootstrap.go](bootstrap/bootstrap.go)。
+`sparq-app` 是 Sparq 默认壳，负责默认启动入口、运行配置和本地运行数据。入口调用 `sparq.Run(bootstrap.Options())`。扩展包和后台消费者清单位于 [bootstrap/bootstrap.go](bootstrap/bootstrap.go)。
 
 ## 目录
 
 ```text
-bootstrap/bootstrap.go    # 应用信息、HTTP 服务选项和模块清单
+bootstrap/bootstrap.go    # 应用信息、HTTP 服务、后台消费者和扩展包
 cmd/sparq/                # 默认启动入口和生成的本地插件 Bundle 装配文件
 config/                   # 默认 app 和 plugins 配置
 public/admin/             # 构建后的 Admin Shell 静态资源
@@ -32,20 +32,28 @@ go run ./cmd/sparq schema:publish --help
 go run ./cmd/sparq run
 ```
 
-不带参数执行时默认运行 `run`，按 Ctrl+C 停止前台应用。构建后在相同目录执行 `./bin/sparq run`。已安装实例可执行 `./bin/sparq route:list` 查看应用路由；`./bin/sparq plugin:list` 通过本机控制通道查询正在运行的宿主。命令接入及自定义模块示例见 [Sparq CLI](https://github.com/zane-xin/sparq/tree/main/cli)。
+不带参数执行时默认运行 `run`，按 Ctrl+C 停止前台应用。构建后在相同目录执行 `./bin/sparq run`。已安装实例可执行 `./bin/sparq route:list` 查看应用路由；`./bin/sparq plugin:list` 通过本机控制通道查询正在运行的宿主。命令接入及自定义扩展包示例见 [Sparq CLI](https://github.com/zane-xin/sparq/tree/main/cli)。
 
-## 接入应用自己的模块
+## 升级已安装的实例
 
-例如，应用里的订单包已通过 `orders.Module()` 返回 `module.Definition`，在 `bootstrap/bootstrap.go` 中导入该包，并把它加入 `Options()` 的模块清单。
+默认壳启用 `sparq.DefaultBackground()`，包括任务、调度、可靠事件投递和 Outbox。升级时先在已安装的实例目录中执行新版 `./bin/sparq migrate`，成功后再运行 `./bin/sparq run`。启动过程会核对代码资源的激活版本，缺少迁移或待审批的发布可能阻止启动。
+
+需要同时初始化数据时，改用 `./bin/sparq migrate --seed`。首次安装由向导自动执行初始化。日常补跑使用 `./bin/sparq db:seed`。已成功的迁移与 Seeder 各自保留记录，重试时跳过已完成项。具体行为见[数据库准备](https://github.com/zane-xin/sparq/tree/main/cli#准备应用数据库)。
+
+## 接入应用自己的扩展包
+
+例如，应用里的订单包已通过 `orders.Package{}` 实现 `sparq.Package`，在 `bootstrap/bootstrap.go` 中导入该包，并把它加入 `Options()` 的扩展包清单。
 
 ```go
-Modules: []module.Definition{
-	sparq.Default(),
-	orders.Module(),
+Packages: []sparq.Package{
+	platform.Default(options...),
+	orders.Package{},
 },
 ```
 
-订单模块通过 `Commands` 声明的命令会出现在 `go run ./cmd/sparq --help` 里。通过 `Initialize` 注册的路由可在已安装实例运行 `go run ./cmd/sparq route:list` 查看。需要参与安装向导和平台迁移的可选模块，通过 `sparq.Default(sparq.WithModules(...))` 的候选清单声明。
+订单包通过 `r.Commands` 声明的命令会出现在 `go run ./cmd/sparq --help` 里。通过 `r.API` 等方法注册的路由可在已安装实例运行 `go run ./cmd/sparq route:list` 查看。需要参与安装向导和平台迁移的插件通过 `platform.Default(platform.WithPlugins(...))` 声明。
+
+直接调用 `platform.Default()` 保留默认组织和站点插件。首次传入 `platform.WithPlugins(...)` 时会替换默认可选清单，后续调用按顺序追加。平台必需插件始终保留。例如，`platform.WithPlugins(site.Package())` 只选择站点，`platform.WithPlugins()` 省略全部可选插件。
 
 ## 同时开发后端和 Admin Shell
 
@@ -227,13 +235,37 @@ sparq-app/storage/
 
 ## 本地插件聚合
 
-本地插件根 package 公开 `PluginCode`、`Manifest()` 和 `Register(ctx, runtime)`。默认壳通过工具生成 `plugin.PluginPackage` 装配文件，不需要维护第二套插件列表或编写 Local 适配层：
+本地插件公开 `Manifest()` 和 `Register(ctx, runtime)`。在包含默认壳和插件源码的 workspace 根目录运行以下命令。
 
 ```bash
-go run ./sparq-tool/cmd/sparq-tool localplugins generate .
+go run ./sparq-tool/cmd/sparq-tool local sync .
 ```
 
-生成器扫描 `plugins/*/plugin.yaml` 和 `go.mod`，把声明支持 `local` 的插件写入 `cmd/sparq/plugins_gen.go`。生成文件显式引用插件根 package 的 `Manifest()` 和 `Register`，并通过 `sparq.WithPluginPackages` 把 Package 传给当前 App。App 在启动时将 Bundled、Local 和已安装 Remote Package 合并成私有 Catalog；PluginHost 为进程内组件创建可信 Identity 和 Registration Draft，原子提交到当前 App 的唯一 PluginRegistry，并接管 `plugin.Instance` 的启动和逆序停止。宿主不会在运行期读取 workspace 中的 `plugin.yaml`。
+工具读取 `go.work` 的 `use` 清单，将支持 `local` 的插件写入 `sparq-app/cmd/sparq/plugins_gen.go`。生成的 `sparqPluginPackages` 是协议包清单。默认壳可以在没有生成文件时独立构建，首次接入本地插件需要在应用入口显式传入清单。
+
+[bootstrap.Options](bootstrap/bootstrap.go) 会将平台选项传给 `platform.Default`。例如，在 [cmd/sparq/main.go](cmd/sparq/main.go) 中保留默认组织、站点并追加本地插件。
+
+```go
+package main
+
+import (
+    "github.com/zane-xin/sparq"
+    "github.com/zane-xin/sparq-app/bootstrap"
+    "github.com/zane-xin/sparq-platform"
+    "github.com/zane-xin/sparq-platform/organization"
+    "github.com/zane-xin/sparq-platform/plugin/package"
+    "github.com/zane-xin/sparq-platform/site"
+)
+
+func main() {
+    sparq.Run(bootstrap.Options(
+        platform.WithPlugins(organization.Package(), site.Package()),
+        platform.WithPlugins(pluginpackage.Locals(sparqPluginPackages...)...),
+    ))
+}
+```
+
+`pluginpackage.Locals` 将协议包转换为当前宿主的插件，单个协议包可使用 `pluginpackage.Local(pkg)`。修改插件清单后重新执行 `local sync` 并构建。宿主在启动时合并内置、本地和已安装的远程插件，运行时无需读取源码目录中的 `plugin.yaml`。
 
 Local 插件共享宿主进程的数据库、Redis、Cache 和 Logger；插件间仍通过 capability 调用，不直接引用对方 Service。插件根 `Register` 只进入内部模块装配，数据库迁移、Provider、路由和实例创建由插件 `internal` 模块处理。
 
