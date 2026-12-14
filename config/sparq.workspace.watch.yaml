@@ -37,7 +37,8 @@ watch:
   debounce: 300ms
 
 stop:
-  grace_timeout: 5s
+  # 为宿主默认的 30 秒关闭预算留出进程退出时间。
+  grace_timeout: 35s
   kill_timeout: 2s
 
 restart:
@@ -45,5 +46,5 @@ restart:
 
 health:
   url: http://127.0.0.1:19090
-  path: /__healthz__
+  path: /__readyz__
   timeout: 60s

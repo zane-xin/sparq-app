@@ -71,7 +71,9 @@ pnpm --dir sparq-admin install
 go run ./sparq-app/cmd/sparq run --root sparq-app --config config/app.yaml --env dev --addr 127.0.0.1:19090
 ```
 
-访问 `http://127.0.0.1:19090/`，按页面提示进入 `/__install__` 完成安装，然后 Ctrl+C 停止后端。联调使用运行态 `/__healthz__` 判断后端就绪；安装阶段尚无该接口，不能直接等待联调命令完成安装。
+访问 `http://127.0.0.1:19090/`，按页面提示进入 `/__install__` 完成安装，然后 Ctrl+C 停止后端。联调使用运行态 `/__readyz__` 判断后端就绪；安装阶段尚无该接口，不能直接等待联调命令完成安装。
+
+默认壳在 [bootstrap.Options](bootstrap/bootstrap.go) 中声明两个 GET 探针。`/__healthz__` 返回 200 只代表 HTTP 已响应。`/__readyz__` 在资源恢复、后台消费启动和最终确认完成前返回 503，进入 running 后返回 200。两个 watch 配置都等待后者，并预留 35 秒供宿主退出。若增加应用的关闭预算，也应相应调大 `stop.grace_timeout`。
 
 检查执行计划，再启动联调：
 

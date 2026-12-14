@@ -12,6 +12,7 @@ func Options(options ...platform.Option) sparq.Options {
 	return sparq.Options{
 		Info:       sparq.Info{Name: "sparq", Version: platform.Version()},
 		Server:     &sparq.ServerOptions{},
+		Routes:     sparq.Routes{Health: "/__healthz__", Ready: "/__readyz__"},
 		Background: sparq.DefaultBackground(),
 		Packages: []sparq.Package{
 			platform.Default(options...),
