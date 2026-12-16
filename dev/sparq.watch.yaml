@@ -2,16 +2,16 @@
 cwd: ..
 
 build:
-  command: go build -o tmp/sparq-dev ./cmd/sparq
+  command: go build -o bin/sparq-dev ./cmd/sparq
 
 run:
-  command: APP_ENV=dev APP_ADDR=127.0.0.1:19090 exec ./tmp/sparq-dev run
+  command: cd runtime && APP_ENV=dev APP_ADDR=127.0.0.1:19090 exec ../bin/sparq-dev run
 
 watch:
   paths: [.]
   # 应用内嵌的 Schema 声明修改后需要重新构建。
-  include: ["**/*.go", "**/*.schema.json", "**/*.schema.jsonc", go.mod, go.sum, "config/*.yaml"]
-  exclude: [.git, .cache, tmp, bin, dist, vendor, storage, run, node_modules, public]
+  include: ["**/*.go", "**/*.schema.json", "**/*.schema.jsonc", go.mod, go.sum, "runtime/config/app*.yaml"]
+  exclude: [.git, .cache, tmp, bin, dist, vendor, node_modules, runtime/storage, runtime/run, runtime/themes, runtime/plugins, runtime/public]
   mode: notify
   poll_interval: 500ms
   debounce: 300ms

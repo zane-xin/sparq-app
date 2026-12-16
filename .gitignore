@@ -3,21 +3,10 @@
 bin/
 /sparq
 dist/
-public/admin/
-public/assets/captcha/
 tmp/
 *.log
-config/app.install.yaml
-storage/**/*.sqlite
-storage/**/*.sqlite-shm
-storage/**/*.sqlite-wal
-storage/*.sqlite
-storage/*.sqlite-shm
-storage/*.sqlite-wal
-storage/logs/*
-!storage/logs/.gitkeep
-.idea
-release
+/release/
+/scripts/
 
 .idea/
 go.work
@@ -25,9 +14,21 @@ go.work.sum
 __pycache__/
 *.pyc
 
-# Cloud 宿主凭据仅保存在本地实例。
-storage/credentials/
+# 本地实例只跟踪默认配置与环境变量示例。
+/runtime/*
+!/runtime/.env.example
+!/runtime/config/
+/runtime/config/*
+!/runtime/config/app.yaml
+!/runtime/config/app.dev.yaml
+!/runtime/config/app.example.yaml
 
+# 防止旧工作副本中的实例数据进入版本库。
 /.env
 /.env.*
-!/.env.example
+/config/app.install.yaml
+/storage/
+/public/
+/plugins/
+/themes/
+/run/

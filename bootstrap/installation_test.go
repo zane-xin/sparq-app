@@ -15,18 +15,21 @@ import (
 	"github.com/zane-xin/sparq/db"
 )
 
-// 使用发行包的实际配置，确保向导、重新加载和迁移始终访问同一个实例。
+// 使用默认壳的运行配置，确保向导、重新加载和迁移始终访问同一个实例。
 func TestInstallAndMigrateWithCustomPrefix(t *testing.T) {
 	root := t.TempDir()
 	appPath := filepath.Join(root, "config", "app.yaml")
 	if err := os.MkdirAll(filepath.Dir(appPath), 0755); err != nil {
 		t.Fatal(err)
 	}
-	base, err := os.ReadFile(filepath.Join("..", "config", "app.yaml"))
+	base, err := os.ReadFile(filepath.Join("..", "runtime", "config", "app.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(appPath, base, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".env"), []byte("APP_KEY=\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	options := bootstrap.Options().Config
@@ -67,8 +70,11 @@ func TestInstallAndMigrateWithCustomPrefix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.App.Key == "" || loaded.Database.Connections["install"].Prefix != "shop_" {
+	if !strings.HasPrefix(loaded.App.Key, "base64:") || loaded.Database.Connections["install"].Prefix != "shop_" {
 		t.Fatal("missing app key or custom prefix after reload")
+	}
+	if ready, err := plan.EnsureInstalled(t.Context(), loaded, appPath); err != nil || !ready {
+		t.Fatalf("restart after installation: ready=%v err=%v", ready, err)
 	}
 	settings, err := config.DatabaseConfig(loaded)
 	if err != nil {
@@ -95,7 +101,7 @@ func TestInstallAndMigrateWithCustomPrefix(t *testing.T) {
 }
 
 func TestExampleIncludesOptionalReportingConnection(t *testing.T) {
-	path, err := filepath.Abs(filepath.Join("..", "config", "app.example.yaml"))
+	path, err := filepath.Abs(filepath.Join("..", "runtime", "config", "app.example.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

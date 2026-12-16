@@ -12,5 +12,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: python3 -m unittest discover -s scripts -p 'test_*.py'
-      - run: make check-release
+      - run: go mod verify
+      - run: go test ./...
+      - run: go vet ./...
+      - run: make build
