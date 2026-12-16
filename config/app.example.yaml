@@ -7,10 +7,8 @@ app:
   addr: 19090
   # key 应用内部加密和签名使用的密钥，建议使用安装流程生成的 base64: 前缀 32 字节密钥。
   key: ""
-  # url app 对外访问地址，storage.public_url 未配置时会使用 {app.url}/uploads。
+  # url app 对外访问地址，供应用生成对外链接。
   url: ""
-  # instance_id 可指定首次生成的实例 ID；身份文件始终位于应用根目录 storage/sparq.json。
-  instance_id: ""
   # admin_path 后台入口路径，留空时由安装流程生成。
   admin_path: ""
   # timezone 应用默认时区。
@@ -18,15 +16,7 @@ app:
   # time_format 应用默认时间输出格式，支持 Y-m-d H:i:s 这类常用格式写法。
   time_format: Y-m-d H:i:s
   # env 运行环境，会继续加载 app.{env}.yaml。
-  env: local
-  # managed_plugins_path ManagedProcess 插件当前运行包目录，必须位于应用根目录内；更新临时目录由宿主放入 plugins/.staging。
-  managed_plugins_path: plugins
-  # install_enabled 是否启用安装引导检查。默认 true，开发环境可在 app.dev.yaml 中设为 false。
-  install_enabled: true
-  # install_mode 安装入口访问模式，可选 open、protected、local_only。
-  install_mode: open
-  # install_marker_path 安装完成标记文件路径。
-  install_marker_path: storage/installed
+  env: production
 
 admin:
   # 所有展示项均可省略或留空，未配置时逐项使用内置默认值；修改后重启后端并刷新浏览器。
@@ -56,10 +46,6 @@ log:
   # output 输出位置，可选 stdout、file、both。
   output: both
   file:
-    # dir 日志文件目录，仅 output 为 file 或 both 时生效。
-    dir: storage/logs
-    # name 日志文件名称，不需要写 .log 后缀。
-    name: app
     # daily 在系统本地时间每天午夜轮转；当前日志始终写入 app.log。
     daily: true
     # max_size_mb 单文件上限（MiB），0 关闭大小轮转，可与 daily 同时开启。
@@ -70,11 +56,6 @@ log:
     max_age_days: 0
     # compress 是否将轮转备份压缩为 gzip。
     compress: false
-
-http:
-  request_log:
-    # enabled 是否输出 HTTP 请求日志。
-    enabled: false
 
 static:
   dirs:
@@ -87,57 +68,29 @@ static:
       file: public/favicon.ico
 
 database:
-  # default 默认数据库连接名称。未配置 groups 时，默认只启用该连接。
-  default: sqlite
-  connections:
-    sqlite:
-      # 仅被 default 或 groups 引用时启用，安装切换数据库后不会额外打开 SQLite。
-      # driver sqlite 在所有构建中可用，适合本地文件数据库场景。
-      driver: sqlite
-      # dsn sqlite 连接串。相对路径按应用根目录解析。
-      dsn: "storage/database/sparq.sqlite?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
-      # table_prefix 当前连接上的业务表名前缀。
-      table_prefix: pt_
-      # max_open 最大打开连接数，0 表示使用 driver 默认值。
-      max_open: 1
-      # max_idle 最大空闲连接数，0 表示使用 driver 默认值。
-      max_idle: 1
-      # conn_max_lifetime 连接最大生命周期，0 表示不限制。
-      conn_max_lifetime: 0
-      # conn_max_idle_time 空闲连接最大保留时间，0 表示不限制。
-      conn_max_idle_time: 0
-    mysql:
-      # enabled 为 false 时即使配置完整也不会初始化，示例连接默认关闭。
-      enabled: false
-      driver: mysql
-      dsn: "user:pass@tcp(127.0.0.1:3306)/sparq?charset=utf8mb4&parseTime=true&loc=Local"
-      table_prefix: pt_
-      max_open: 20
-      max_idle: 10
-      conn_max_lifetime: 30m
-      conn_max_idle_time: 10m
-    postgres:
-      enabled: false
-      driver: postgres
-      dsn: "postgres://user:pass@127.0.0.1:5432/sparq?sslmode=disable&timezone=Asia/Shanghai"
-      table_prefix: pt_
-      max_open: 20
-      max_idle: 10
-      conn_max_lifetime: 30m
-      conn_max_idle_time: 10m
-  # groups 仅在需要读写分离或多数据库连接组时配置。
-  # 配置 groups 后，除 default 外，还会启用 group 中引用的 write/reads 连接。
-  # 业务命名连接不需要放入 groups，只要在对应 connection 上设置 enabled: true 即可。
-  # connections:
-  #   order:
-  #     enabled: true
-  #     driver: mysql
-  #     dsn: "user:pass@tcp(127.0.0.1:3306)/order?charset=utf8mb4&parseTime=true&loc=Local"
-  # groups:
-  #   main:
-  #     write: mysql
-  #     reads: [mysql]
-  #     read_strategy: first
+    # 安装器将实例参数写入根目录 .env，系统环境变量优先。
+    default: install
+    connections:
+        install:
+            driver: sqlite
+            database: storage/database/sparq.sqlite
+            prefix: pt_
+        # 额外的命名连接可使用结构化参数，或单独指定 dsn。
+        reporting:
+            enabled: false
+            driver: mysql
+            host: 127.0.0.1
+            port: 3306
+            database: reporting
+            username: sparq
+            password: "${REPORTING_PASSWORD:-}"
+            charset: utf8mb4
+            options:
+                timeout: 5s
+            max_open: 20
+            max_idle: 10
+            conn_max_lifetime: 30m
+            conn_max_idle_time: 10m
 
 schema:
   # auto_migrate 仅用于显式允许启动时创建元数据表，默认由 migrate 负责。
@@ -150,10 +103,6 @@ schema:
   # scope.enabled 要求每个 Runtime 业务资源显式注册动作权限和归属字段；未完成注册前保持关闭。
   scope:
     enabled: false
-
-organization:
-  # enabled 开启机构、部门、用户组织归属和组织数据范围能力；轻量应用可显式关闭。
-  enabled: true
 
 redis:
   # enabled 是否初始化 Redis 资源；缓存实现由 cache.driver 单独选择。
@@ -198,16 +147,11 @@ events:
 queues:
   # driver 工作队列驱动，可选 local 或当前 App 注册的自定义驱动。
   driver: local
+
 storage:
   # root 公开上传资源目录。
   root: storage/uploads/public
   # private_root 私有上传资源目录，不会注册静态路由。
   private_root: storage/uploads/private
-  # multipart_root 分片上传临时目录。
-  multipart_root: storage/tmp/uploads
   # public_url 文件公开访问前缀，留空时使用 /uploads。
   public_url: ""
-  # private_url_prefix 私有资源签名临时地址路由。
-  private_url_prefix: /__storage/private
-  # private_url_secret 私有地址签名密钥；留空时使用 app.key 派生密钥。
-  private_url_secret: ""

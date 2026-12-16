@@ -68,10 +68,10 @@ pnpm --dir sparq-admin install
 如果实例尚未安装，先单独启动后端：
 
 ```bash
-go run ./sparq-app/cmd/sparq run --root sparq-app --config config/app.yaml --env dev --addr 127.0.0.1:19090
+make -C sparq-app dev
 ```
 
-访问 `http://127.0.0.1:19090/`，按页面提示进入 `/__install__` 完成安装，然后 Ctrl+C 停止后端。联调使用运行态 `/__readyz__` 判断后端就绪；安装阶段尚无该接口，不能直接等待联调命令完成安装。
+访问 `http://127.0.0.1:19090/?token=安装令牌`，将占位文字替换为本次启动时终端显示的令牌，按页面提示完成安装，然后 Ctrl+C 停止后端。联调使用运行态 `/__readyz__` 判断后端就绪；安装阶段尚无该接口，不能直接等待联调命令完成安装。
 
 默认壳在 [bootstrap.Options](bootstrap/bootstrap.go) 中声明两个 GET 探针。`/__healthz__` 返回 200 只代表 HTTP 已响应。`/__readyz__` 在资源恢复、后台消费启动和最终确认完成前返回 503，进入 running 后返回 200。两个 watch 配置都等待后者，并预留 35 秒供宿主退出。若增加应用的关闭预算，也应相应调大 `stop.grace_timeout`。
 
@@ -110,7 +110,7 @@ sparq-tool build app --config sparq-app/build.yaml --env release --version 0.2.0
 
 `app.path`、`app.package` 和 `app.binary` 描述应用入口；`updater.path`、`admin.path`、`frontend.path` 只有设置后才参与构建。前端项目会执行 `commands` 中的 package script（默认 `build`），并要求生成非空 `dist/`。需要发布应用运行文件或目录时，在 `copy` 中显式声明，源路径相对于 `app.path`，目标路径相对于 `output.dir`；未声明的配置文件不会自动发布。构建结果统一写入 `output.dir`：Admin 位于 `public/admin/`，二次开发前端位于 `public/admin/__app__/`，版本和 Git Hash 位于 `build-manifest.json`。
 
-`--env release` 会读取与基础配置同目录的 `build.release.yaml`，不会读取 `config/app.dev.yaml` 或改变运行时 `--env` 参数。前端包管理器由 `sparq-tool` 自动识别，不需要在构建配置中声明 `pnpm`。
+`--env release` 会读取与基础配置同目录的 `build.release.yaml`，不会读取 `config/app.dev.yaml` 或改变应用的 `APP_ENV`。前端包管理器由 `sparq-tool` 自动识别，不需要在构建配置中声明 `pnpm`。
 
 macOS/Linux：
 
@@ -173,6 +173,25 @@ linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
 
 ## 配置
 
+首次启动时，在安装地址后添加 `?token=安装令牌`，将占位文字替换成终端显示的令牌。浏览器会在后续步骤中自动携带凭据。向导会在应用根目录生成 `.env`，成功后写入 `storage/installed`。普通安装无需编辑 YAML。环境变量示例见 [.env.example](.env.example)。
+
+手动部署时，先准备好 `APP_KEY`、数据库、初始数据和管理员账号，再在应用根目录创建空文件 `storage/installed`。该文件只用于跳过向导。系统会自动生成实例身份文件 `storage/sparq.json`，升级时请保留这两个文件及 `.env`。
+
+默认壳将日志写入 `storage/logs/app.log`，默认每天轮转。普通 HTTP 访问日志跟随 `app.debug`，开发环境默认开启，生产环境默认关闭。生产环境默认记录耗时达到一秒的请求、HTTP 5xx 和 panic。请求日志、带请求上下文的系统日志及后台操作、登录、审计记录通过 `request_id` 关联。托管插件固定存放在 `plugins/`，上传分片临时目录为 `storage/tmp/uploads/`。
+
+如需提前配置，可以只在根目录的 `.env` 写入需要指定的值。例如，以下配置使用 SQLite，并为新建的表添加 `shop_` 前缀。
+
+```dotenv
+DB_CONNECTION=install
+DB_DRIVER=sqlite
+DB_DATABASE=storage/database/shop.sqlite
+DB_PREFIX=shop_
+```
+
+使用 MySQL 或 PostgreSQL 时，将 `DB_DRIVER` 改为 `mysql` 或 `postgres`，将 `DB_DATABASE` 改为库名，按需指定 `DB_HOST`、`DB_PORT` 和 `DB_USERNAME`。可通过系统环境变量提供 `DB_PASSWORD`。已有库无需勾选建库。使用 `DB_DSN` 时请先创建数据库，并省略主机、端口、库名、用户名和密码等独立参数。
+
+同名变量以系统环境为准，其次读取 `.env`。向导锁定已提供的字段，系统注入的值不会写回文件。修改后需重新启动应用，并为迁移命令提供相同的环境变量。请妥善保管 `.env` 和 `APP_KEY`。安装后更改 `DB_PREFIX` 会切换访问的表名，已有表不会自动重命名。
+
 默认配置文件：
 
 ```text
@@ -191,11 +210,13 @@ sparq-app/config/app.example.yaml
 sparq-app/config/app.dev.yaml
 ```
 
-CLI 参数可以覆盖默认路径和常用配置：
+在应用目录启动时，可以临时通过系统环境变量选择开发环境和监听地址。
 
 ```bash
-./bin/sparq --root . --config ./custom/app.yaml --addr :19090 --env dev
+APP_ENV=dev APP_ADDR=127.0.0.1:19090 ./bin/sparq run
 ```
+
+常用值可以保存到应用根目录的 `.env`，参见 [.env.example](.env.example)。配置优先级从高到低为系统环境变量、`.env`、`config/app.{env}.yaml`、`config/app.yaml` 和代码默认值。`APP_DEBUG=false` 可显式关闭调试。启动、迁移及其他读取配置的命令共享此顺序。发行包优先使用可执行文件旁的 `config/` 目录，源码运行时请以应用目录为工作目录。
 
 ### 后台展示
 
@@ -233,7 +254,7 @@ admin:
 sparq-app/storage/
 ```
 
-`run/` 与 `storage/` 属于默认壳实例，不属于 `github.com/zane-xin/sparq-platform` 核心包。`sparq-tool package app` 生成的首次安装包包含 `config/app.yaml`、`config/app.example.yaml` 和已经构建的 `public/`，但会排除实例配置 `config/app.install.yaml` 和运行期插件资源 `public/admin/plugin-assets/`；`run/`、数据库、日志、插件包和更新临时目录由 Web 安装器或宿主首次运行时创建。
+`run/` 与 `storage/` 属于默认壳实例，不属于 `github.com/zane-xin/sparq-platform` 核心包。`sparq-tool package app` 生成的首次安装包包含 `config/app.yaml`、`config/app.example.yaml` 和已经构建的 `public/`，但会排除实例配置 `.env` 和运行期插件资源 `public/admin/plugin-assets/`；`run/`、数据库、日志、插件包和更新临时目录由 Web 安装器或宿主首次运行时创建。
 
 ## 本地插件聚合
 

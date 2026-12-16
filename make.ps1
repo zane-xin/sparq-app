@@ -13,8 +13,6 @@ param(
     [string]$CGOEnabled = $(if ($env:CGO_ENABLED) { $env:CGO_ENABLED } else { "0" }),
     [string]$Tags = $(if ($env:TAGS) { $env:TAGS } else { "" }),
     [string]$LdFlags = $(if ($env:LDFLAGS) { $env:LDFLAGS } else { "" }),
-    [string]$Config = $(if ($env:CONFIG) { $env:CONFIG } else { "config/app.yaml" }),
-    [string]$EnvName = $(if ($env:ENV) { $env:ENV } else { "dev" }),
     [string]$Args = $(if ($env:ARGS) { $env:ARGS } else { "" }),
     [string]$Platforms = $(if ($env:PLATFORMS) { $env:PLATFORMS } else { "linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64" })
 )
@@ -122,8 +120,16 @@ switch ($Target) {
     }
     "dev" {
         # 开发启动使用宿主平台和开发配置，不写入发布目录。
-        $devArgs = @("run", $Cmd, "run", "--config", $Config, "--env", $EnvName)
-        Invoke-Go $devArgs $HostGOOS $HostGOARCH
+        $oldAppEnv = $env:APP_ENV
+        $oldAppAddr = $env:APP_ADDR
+        try {
+            if ($null -eq $oldAppEnv) { $env:APP_ENV = "dev" }
+            if ($null -eq $oldAppAddr) { $env:APP_ADDR = "127.0.0.1:19090" }
+            Invoke-Go @("run", $Cmd, "run") $HostGOOS $HostGOARCH
+        } finally {
+            $env:APP_ENV = $oldAppEnv
+            $env:APP_ADDR = $oldAppAddr
+        }
     }
     "run" {
         # 将 ARGS 按空白拆分为 CLI 参数；复杂参数请直接使用 Go 或 PowerShell 命令行。
@@ -168,9 +174,9 @@ switch ($Target) {
             } finally {
                 $LdFlags = $originalLdFlags
             }
-            Copy-Item -Recurse -Path "config" -Destination (Join-Path $root "config")
-            $installConfig = Join-Path $root "config/app.install.yaml"
-            if (Test-Path $installConfig) { Remove-Item -Force $installConfig }
+            New-Item -ItemType Directory -Force -Path (Join-Path $root "config") | Out-Null
+            Copy-Item -Path "config/app.yaml","config/app.example.yaml" -Destination (Join-Path $root "config")
+            Copy-Item -Path ".env.example" -Destination $root
             if (Test-Path "public") {
                 Copy-Item -Recurse -Path "public" -Destination (Join-Path $root "public")
             }

@@ -27,3 +27,7 @@ __pycache__/
 
 # Cloud 宿主凭据仅保存在本地实例。
 storage/credentials/
+
+/.env
+/.env.*
+!/.env.example

@@ -28,9 +28,8 @@ RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.
 RELEASE_LDFLAGS += -X github.com/zane-xin/sparq-platform/internal/buildmanifest.AdminUpdatePolicy=automatic
 endif
 
-CONFIG ?= config/app.yaml
-ENV ?= dev
-DEV_ARGS ?= run --config $(CONFIG) --env $(ENV)
+APP_ENV ?= dev
+APP_ADDR ?= 127.0.0.1:19090
 ARGS ?=
 
 PLATFORMS ?= linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
@@ -56,7 +55,7 @@ help:
 
 # 启动本地开发服务，默认读取 config/app.yaml 及其环境覆盖。
 dev:
-	GOCACHE=$(GOCACHE) GOOS=$(HOST_GOOS) GOARCH=$(HOST_GOARCH) $(GO) run $(CMD) $(DEV_ARGS)
+	GOCACHE=$(GOCACHE) GOOS=$(HOST_GOOS) GOARCH=$(HOST_GOARCH) APP_ENV="$(APP_ENV)" APP_ADDR="$(APP_ADDR)" $(GO) run $(CMD) run
 
 # 执行传入 ARGS 的任意 Sparq CLI 命令，例如 make run ARGS="version"。
 run:
@@ -106,8 +105,8 @@ release: check-release
 		printf '==> release %s/%s %s\n' "$$os" "$$arch" "$$out"; \
 		GOCACHE=$(GOCACHE) CGO_ENABLED=$(CGO_ENABLED) GOOS=$$os GOARCH=$$arch \
 			$(GO) build -trimpath -tags "$(RELEASE_TAGS)" -ldflags "$(RELEASE_LDFLAGS)" -o "$$out" $(CMD); \
-		cp -R config "$$dir/config"; \
-		rm -f "$$dir/config/app.install.yaml"; \
+		mkdir -p "$$dir/config"; cp config/app.yaml config/app.example.yaml "$$dir/config/"; \
+		cp .env.example "$$dir/"; \
 		python3 scripts/admin-artifact.py --archive "$(ADMIN_ARTIFACT)" --sha256 "$(ADMIN_SHA256)" --version "$(ADMIN_VERSION)" --output "$$dir/public/admin" > "$$dir/release.json"; \
 		( cd "$(DIST_DIR)" && tar -czf "$$name.tar.gz" "$$name" ); \
 		python3 -c 'import hashlib,pathlib,sys; p=pathlib.Path(sys.argv[1]); p.with_name(p.name+".sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n")' "$$dir.tar.gz"; \
