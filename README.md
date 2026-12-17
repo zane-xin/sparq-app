@@ -67,7 +67,9 @@ Windows 使用 `.\make.cmd dev`、`.\make.cmd run -Args "version"` 和 `.\make.c
 
 ## 配置
 
-首次启动时，在安装地址后添加 `?token=安装令牌`，将占位文字替换成终端显示的令牌。浏览器会在后续步骤中自动携带凭据。向导会在应用根目录生成 `.env`，成功后写入 `storage/installed`。普通安装无需编辑 YAML。环境变量示例见 [.env.example](runtime/.env.example)。
+首次启动时，在浏览器中打开终端打印的完整安装链接。链接已包含本次安装令牌，请勿分享。安装期间如果重启了应用，请使用新链接。向导会在应用根目录生成 `.env`，成功后写入 `storage/installed`。普通安装无需编辑 YAML。环境变量示例见 [.env.example](runtime/.env.example)。
+
+默认链接在运行 Sparq 的电脑上打开。如果通过域名远程安装，请先将域名转发到 Sparq 的监听端口，并将 `APP_URL` 设为该站点的 HTTPS 根地址，再启动应用。
 
 首次使用安装向导时，`.env` 中的 `APP_KEY=` 可以留空。向导会生成随机密钥并保存到 `.env`。如果通过系统环境变量提供 `APP_KEY`，每次启动都要提供相同的非空值，向导不会把它写回文件。
 
@@ -77,12 +79,12 @@ Windows 使用 `.\make.cmd dev`、`.\make.cmd run -Args "version"` 和 `.\make.c
 
 默认壳将日志写入 `storage/logs/app.log`，默认每天轮转。普通 HTTP 访问日志跟随 `app.debug`，开发环境默认开启，生产环境默认关闭。生产环境默认记录耗时达到一秒的请求、HTTP 5xx 和 panic。请求日志、带请求上下文的系统日志及后台操作、登录、审计记录通过 `request_id` 关联。托管插件固定存放在 `plugins/`，上传分片临时目录为 `storage/tmp/uploads/`。
 
-如需提前配置，可以只在根目录的 `.env` 写入需要指定的值。例如，以下配置使用 SQLite，并为新建的表添加 `shop_` 前缀。
+SQLite 默认使用 `storage/database/sparq.db`。如需提前配置，可以只在根目录的 `.env` 写入需要指定的值。以下配置使用自定义数据库文件 `shop.db`，并为新建的表添加 `shop_` 前缀。
 
 ```dotenv
 DB_CONNECTION=install
 DB_DRIVER=sqlite
-DB_DATABASE=storage/database/shop.sqlite
+DB_DATABASE=storage/database/shop.db
 DB_PREFIX=shop_
 ```
 

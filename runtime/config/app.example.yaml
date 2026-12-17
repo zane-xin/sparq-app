@@ -73,7 +73,7 @@ database:
     connections:
         install:
             driver: sqlite
-            database: storage/database/sparq.sqlite
+            database: storage/database/sparq.db
             prefix: pt_
         # 额外的命名连接可使用结构化参数，或单独指定 dsn。
         reporting:

@@ -23,5 +23,5 @@ database:
   connections:
     install:
       driver: sqlite
-      database: storage/database/sparq.sqlite
+      database: storage/database/sparq.db
       prefix: pt_
