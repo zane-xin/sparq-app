@@ -55,7 +55,9 @@ Packages: []sparq.Package{
 
 订单包通过 `r.Commands` 声明的命令会出现在 `make run ARGS="--help"` 里。通过 `r.API` 等方法注册的路由可在已安装实例运行 `make run ARGS="route:list"` 查看。需要参与安装向导和平台迁移的插件通过 `platform.Default(platform.WithPlugins(...))` 声明。
 
-直接调用 `platform.Default()` 保留默认组织和站点插件。首次传入 `platform.WithPlugins(...)` 时会替换默认可选清单，后续调用按顺序追加。平台必需插件始终保留。例如，`platform.WithPlugins(site.Package())` 只选择站点，`platform.WithPlugins()` 省略全部可选插件。
+直接调用 `platform.Default()` 时，安装向导默认勾选组织和站点插件，前台用户插件（`sparq-user`）按需勾选。只使用后台管理员的站点可直接跳过前台用户，后续也可在插件管理中补装并重启。
+
+首次传入 `platform.WithPlugins(...)` 时会替换默认可选清单，后续调用按顺序追加。平台必需插件始终保留。例如，`platform.WithPlugins(site.Package())` 只提供站点，`platform.WithPlugins()` 省略全部可选插件。
 
 ## 编译
 
