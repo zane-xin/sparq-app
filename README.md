@@ -77,7 +77,7 @@ Windows 使用 `.\make.cmd dev`、`.\make.cmd run -Args "version"` 和 `.\make.c
 
 手动部署新实例时，可以在实例目录执行 `./sparq key:generate`。本地开发时在源码根目录执行 `make run ARGS="key:generate"`。命令会在 `.env` 中写入随机生成的 `APP_KEY`，保留其他配置并只显示写入路径。请在创建安装标记之前执行。已有密钥或系统已设置该变量时，命令会拒绝写入。
 
-手动部署时，先准备好 `APP_KEY`、数据库、初始数据和管理员账号，再在应用根目录创建空文件 `storage/installed`。已安装实例缺少密钥时会停止启动，请恢复原密钥。更换密钥可能导致已保存的云连接信息无法解密。系统会自动生成实例身份文件 `storage/sparq.json`，升级时请保留这两个文件及 `.env`。
+手动部署时，先准备好 `APP_KEY`、数据库、初始数据和管理员账号，再在应用根目录创建空文件 `storage/installed`。已安装实例缺少密钥时会停止启动，请恢复原密钥。更换密钥会导致缓存中的云市场会话无法解密。系统会自动生成实例身份文件 `storage/sparq.json`，升级时请保留这两个文件及 `.env`。
 
 默认壳将日志写入 `storage/logs/app.log`，默认每天轮转。普通 HTTP 访问日志跟随 `app.debug`，开发环境默认开启，生产环境默认关闭。生产环境默认记录耗时达到一秒的请求、HTTP 5xx 和 panic。请求日志、带请求上下文的系统日志及后台操作、登录、审计记录通过 `request_id` 关联。托管插件固定存放在 `plugins/`，上传分片临时目录为 `storage/tmp/uploads/`。
 
