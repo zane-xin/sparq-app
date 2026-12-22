@@ -76,8 +76,8 @@ github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9 h1:+C0TIdyyYmzadGaL/HBL
 github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9/go.mod h1:WwHg+CVyzlv/TX9xqBFXEZAuxOPxn2k1GNHwG41IIUQ=
 github.com/zane-xin/sparq v0.10.1 h1:xYnew52XiSk2KkLdrenhIHAGxkPfkvMLrCx8SvJGi+A=
 github.com/zane-xin/sparq v0.10.1/go.mod h1:Q7BSimsHw2/1mEm91j2Bzby+K6B/jFZERb5hnTIXndE=
-github.com/zane-xin/sparq-platform v0.10.1 h1:qgmPDM1yighNLSKKLXOeFDO7Sd7G1VCXOY30/+Dbn78=
-github.com/zane-xin/sparq-platform v0.10.1/go.mod h1:E4WsMWHqy6CfSnm+YB8JrPNK4DJsDsdB1i07qsh1Q2A=
+github.com/zane-xin/sparq-platform v0.10.2 h1:fikgeVDE4uDn57ekk40vSw7fY25Y6Pjo+uxr/MyNASU=
+github.com/zane-xin/sparq-platform v0.10.2/go.mod h1:E4WsMWHqy6CfSnm+YB8JrPNK4DJsDsdB1i07qsh1Q2A=
 github.com/zane-xin/sparq-protocol v0.10.1 h1:ZETgtQ8+JtjImnoks54CXmKiflslO+lY3tk3Xm+lQck=
 github.com/zane-xin/sparq-protocol v0.10.1/go.mod h1:aC0VxgZjyenb3Dx6h38lHIEGlNrOD8H9++h72SSzc3E=
 github.com/zeebo/xxh3 v1.1.0 h1:s7DLGDK45Dyfg7++yxI0khrfwq9661w9EN78eP/UZVs=
