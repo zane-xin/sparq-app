@@ -175,14 +175,14 @@ import (
     "github.com/zane-xin/sparq"
     "github.com/zane-xin/sparq-app/bootstrap"
     "github.com/zane-xin/sparq-platform"
-    "github.com/zane-xin/sparq-platform/organization"
+    "github.com/zane-xin/sparq-platform/org"
     "github.com/zane-xin/sparq-platform/plugin/package"
     "github.com/zane-xin/sparq-platform/site"
 )
 
 func main() {
     sparq.Run(bootstrap.Options(
-        platform.WithPlugins(organization.Package(), site.Package()),
+        platform.WithPlugins(org.Package(), site.Package()),
         platform.WithPlugins(pluginpackage.Locals(sparqPluginPackages...)...),
     ))
 }
