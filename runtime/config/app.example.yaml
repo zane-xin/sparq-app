@@ -132,11 +132,19 @@ cache:
     connection: default
 
 events:
-  # driver 事件传输驱动，可选 local 或当前 App 注册的自定义驱动。
+  # 内置 local、redis、database，也可使用当前 App 注册的驱动。
+  # local 和 redis 默认不建事件表。database 启用事务 Outbox 和按消费者记录的投递表。
   driver: local
-  # recent_capacity 进程内最近事件诊断视图容量，不是持久化审计记录。
+  # 其他驱动可单独开启事务 Outbox。首次启用持久化前执行 migrate。
+  outbox: false
+  redis:
+    # 选择 redis 驱动时还需启用上方的 redis 并配置地址，服务端需支持 Streams 和 Lua。
+    connection: default
+    # 实际流名为前缀加 events，同一应用的实例共享前缀，不同应用分别设置。
+    prefix: "sparq:"
+  # recent_capacity 进程内最近事件诊断视图容量。
   recent_capacity: 1000
-  # record_payload 是否在最近事件视图中保留 Payload；默认关闭，避免保存业务敏感数据。
+  # record_payload 是否在最近事件视图中保留 Payload，默认关闭以免保存业务敏感数据。
   record_payload: false
 
 queues:

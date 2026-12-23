@@ -36,9 +36,24 @@ make dev
 
 `make dev` 和 `make run` 都会进入 `runtime/` 执行程序。按 Ctrl+C 停止前台应用。执行 `make build` 后，先进入 `runtime/`，再执行 `../bin/sparq run`。已安装实例可执行 `../bin/sparq route:list` 查看应用路由；`../bin/sparq plugin:list` 通过本机控制通道查询正在运行的宿主。命令接入及自定义扩展包示例见 [Sparq CLI](https://github.com/zane-xin/sparq/tree/main/cli)。
 
+## 配置事件存储
+
+默认壳在进程内分发事件。可在 [app.example.yaml](runtime/config/app.example.yaml) 查看 `events` 配置，将需要的项写入实例的 `config/app.yaml`。首次安装直接按该配置建表，表名带有安装时设置的前缀。
+
+| 驱动 | 使用场景 | 新建事件表 |
+| --- | --- | --- |
+| `local`（默认） | 进程内异步通知，进程退出可能丢失未处理的事件 | 无 |
+| `redis` | 通过 Redis Streams 跨进程分发 | 无 |
+| `local` 或 `redis` 并设置 `events.outbox: true` | 将待发布事件与业务写入放在同一事务中 | `event_outbox` |
+| `database` | 需要数据库记录消费状态、重试和死信 | `event_outbox`、`event_deliveries` |
+
+选择 `redis` 时需配置 `redis.enabled: true` 和 `redis.addr`，使用支持 Streams 和 Lua 的 Redis 5 或更高版本。多个应用共用 Redis 时请分别设置 `events.redis.prefix`。驱动不会自动裁剪流，请根据消费进度管理保留时间和容量。
+
+`sparq.DefaultBackground()` 会按配置启动相应的事件任务。Outbox 只保证待发布记录和业务数据一起提交，消费端需要按事件 ID 处理重复投递。数据库驱动按发布进程当前注册的订阅生成投递记录，各实例应装配相同的订阅。切换前先处理积压，停用后已有表会保留。详见 [Sparq 事件](https://github.com/zane-xin/sparq#events)。
+
 ## 升级已安装的实例
 
-默认壳启用 `sparq.DefaultBackground()`，包括任务、调度、可靠事件投递和 Outbox。升级时，在已安装的实例目录执行 `./sparq migrate`，成功后再运行 `./sparq run`。本地开发时从源码根目录执行 `make run ARGS="migrate"`。启动过程会核对代码资源的激活版本，缺少迁移或待审批的发布可能阻止启动。
+升级或启用新的事件表时，在已安装的实例目录执行 `./sparq migrate`，成功后再运行 `./sparq run`。本地开发时从源码根目录执行 `make run ARGS="migrate"`。启动过程会核对代码资源的激活版本，缺少迁移或待审批的发布可能阻止启动。
 
 需要同时初始化数据时，改用 `./sparq migrate --seed`。首次安装由向导自动执行初始化。日常补跑使用 `./sparq db:seed`。已成功的迁移与 Seeder 各自保留记录，重试时跳过已完成项。具体行为见[数据库准备](https://github.com/zane-xin/sparq/tree/main/cli#准备应用数据库)。
 
@@ -55,7 +70,7 @@ Packages: []sparq.Package{
 
 订单包通过 `r.Commands` 声明的命令会出现在 `make run ARGS="--help"` 里。通过 `r.API` 等方法注册的路由可在已安装实例运行 `make run ARGS="route:list"` 查看。需要参与安装向导和平台迁移的插件通过 `platform.Default(platform.WithPlugins(...))` 声明。
 
-直接调用 `platform.Default()` 时，安装向导默认勾选组织和站点插件，前台用户插件（`sparq-user`）按需勾选。只使用后台管理员的站点可直接跳过前台用户，后续也可在插件管理中补装并重启。
+直接调用 `platform.Default()` 时，网页安装向导只预选站点插件（`sparq-site`）。组织（`sparq-org`）和前台用户（`sparq-user`）按需勾选，也可以稍后在插件管理中补装并重启。
 
 首次传入 `platform.WithPlugins(...)` 时会替换默认可选清单，后续调用按顺序追加。平台必需插件始终保留。例如，`platform.WithPlugins(site.Package())` 只提供站点，`platform.WithPlugins()` 省略全部可选插件。
 
@@ -92,7 +107,7 @@ DB_PREFIX=shop_
 
 使用 MySQL 或 PostgreSQL 时，将 `DB_DRIVER` 改为 `mysql` 或 `postgres`，将 `DB_DATABASE` 改为库名，按需指定 `DB_HOST`、`DB_PORT` 和 `DB_USERNAME`。可通过系统环境变量提供 `DB_PASSWORD`。已有库无需勾选建库。使用 `DB_DSN` 时请先创建数据库，并省略主机、端口、库名、用户名和密码等独立参数。
 
-同名变量以系统环境为准，其次读取 `.env`。向导锁定已提供的字段，系统注入的值不会写回文件。修改后需重新启动应用，并为迁移命令提供相同的环境变量。请妥善保管 `.env` 和 `APP_KEY`。安装后更改 `DB_PREFIX` 会切换访问的表名，已有表不会自动重命名。
+向导会回填 `.env` 和 YAML 中的普通配置，你可以直接编辑，安装时将选择保存到 `.env`。系统环境变量优先，对应字段锁定并在下方显示变量名，系统注入的值不会写回文件。修改系统变量后需重新启动应用，并为迁移命令提供相同的环境变量。请妥善保管 `.env` 和 `APP_KEY`。安装后更改 `DB_PREFIX` 会切换访问的表名，已有表不会自动重命名。
 
 默认配置文件：
 

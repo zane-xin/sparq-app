@@ -17,6 +17,23 @@ import (
 
 // 使用默认壳的运行配置，确保向导、重新加载和迁移始终访问同一个实例。
 func TestInstallAndMigrateWithCustomPrefix(t *testing.T) {
+	for _, tc := range []struct {
+		name, events       string
+		outbox, deliveries bool
+	}{
+		{"default", "", false, false},
+		{"redis", "driver: redis", false, false},
+		{"redis+outbox", "driver: redis\n  outbox: true", true, false},
+		{"database", "driver: database", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkInstallAndMigrate(t, tc.events, tc.outbox, tc.deliveries)
+		})
+	}
+}
+
+func checkInstallAndMigrate(t *testing.T, events string, outbox, deliveries bool) {
+	t.Helper()
 	root := t.TempDir()
 	appPath := filepath.Join(root, "config", "app.yaml")
 	if err := os.MkdirAll(filepath.Dir(appPath), 0755); err != nil {
@@ -25,6 +42,9 @@ func TestInstallAndMigrateWithCustomPrefix(t *testing.T) {
 	base, err := os.ReadFile(filepath.Join("..", "runtime", "config", "app.yaml"))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if events != "" {
+		base = append(base, "\nevents:\n  "+events+"\n"...)
 	}
 	if err := os.WriteFile(appPath, base, 0600); err != nil {
 		t.Fatal(err)
@@ -85,13 +105,23 @@ func TestInstallAndMigrateWithCustomPrefix(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer manager.Close()
-	if err := plan.Migrate(t.Context(), manager, loaded); err != nil {
-		t.Fatal(err)
-	}
 	conn, err := db.Use(manager, "")
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkEventTables := func() {
+		t.Helper()
+		for name, want := range map[string]bool{"shop_event_outbox": outbox, "shop_event_deliveries": deliveries} {
+			if got, err := conn.Inspector().Physical().HasTable(t.Context(), name); err != nil || got != want {
+				t.Errorf("%s exists = %v, want %v, error = %v", name, got, want, err)
+			}
+		}
+	}
+	checkEventTables()
+	if err := plan.Migrate(t.Context(), manager, loaded); err != nil {
+		t.Fatal(err)
+	}
+	checkEventTables()
 	if ok, err := conn.Inspector().Physical().HasTable(t.Context(), "shop_admin_users"); err != nil || !ok {
 		t.Fatalf("prefixed account table exists = %v, error = %v", ok, err)
 	}
