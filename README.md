@@ -70,7 +70,7 @@ Packages: []sparq.Package{
 
 订单包通过 `r.Commands` 声明的命令会出现在 `make run ARGS="--help"` 里。通过 `r.API` 等方法注册的路由可在已安装实例运行 `make run ARGS="route:list"` 查看。需要参与安装向导和平台迁移的插件通过 `platform.Default(platform.WithPlugins(...))` 声明。
 
-直接调用 `platform.Default()` 时，网页安装向导只预选站点插件（`sparq-site`）。组织（`sparq-org`）和前台用户（`sparq-user`）按需勾选，也可以稍后在插件管理中补装并重启。
+使用可选 Captcha 版本的 Platform 时，`platform.Default()` 的网页安装向导预选站点（`sparq-site`）和人机验证（`sparq-captcha`）。取消人机验证后，管理员可直接使用账号和密码登录。组织（`sparq-org`）和前台用户（`sparq-user`）按需勾选，也可以稍后在插件管理中补装并重启。
 
 首次传入 `platform.WithPlugins(...)` 时会替换默认可选清单，后续调用按顺序追加。平台必需插件始终保留。例如，`platform.WithPlugins(site.Package())` 只提供站点，`platform.WithPlugins()` 省略全部可选插件。
 
