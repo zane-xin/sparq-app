@@ -203,7 +203,7 @@ func main() {
 }
 ```
 
-`pluginpackage.Locals` 将协议包转换为当前宿主的插件，单个协议包可使用 `pluginpackage.Local(pkg)`。修改插件清单后重新执行 `local sync` 并构建。宿主在启动时合并内置、本地和已安装的远程插件，运行时无需读取源码目录中的 `plugin.yaml`。
+`pluginpackage.Locals` 将协议包转换为当前宿主的插件，单个协议包可使用 `pluginpackage.Local(pkg)`。修改插件清单后重新执行 `local sync` 并构建。宿主在启动时合并内置、本地和已安装的远程插件，运行时无需读取源码目录中的 `plugin.json`。
 
 Local 插件共享宿主进程的数据库、Redis、Cache 和 Logger；插件间仍通过 capability 调用，不直接引用对方 Service。插件根 `Register` 只进入内部模块装配，数据库迁移、Provider、路由和实例创建由插件 `internal` 模块处理。
 
