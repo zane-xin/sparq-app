@@ -148,8 +148,20 @@ events:
   record_payload: false
 
 queues:
-  # driver 工作队列驱动，可选 local 或当前 App 注册的自定义驱动。
+  # 工作队列与 events 独立。local 只保留进程内消息，重启后未完成任务会丢失。
+  # 需要跨重启恢复时可选 database，已有实例切换后先执行 migrate，再启动应用。
   driver: local
+  # 单个进程同时执行的任务数。设置前请核对数据库连接池及下游服务容量。
+  worker_concurrency: 1
+  redis:
+    # driver 选 redis 时还需启用上方的 redis 并配置地址。
+    connection: default
+    # 同一应用的投递端和消费端使用相同前缀，不同应用分别设置。
+    prefix: "sparq:queues"
+
+scheduler:
+  # 多副本部署时只保留一个进程触发计划，其他副本设为 true，仍可执行共享队列任务。
+  disabled: false
 
 storage:
   # root 公开上传资源目录。

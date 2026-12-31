@@ -1,6 +1,7 @@
 package bootstrap_test
 
 import (
+	"cmp"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,24 +16,29 @@ import (
 	"github.com/zane-xin/sparq/db"
 )
 
+type installStorageCase struct {
+	name, events, queueDriver string
+	outbox, deliveries        bool
+}
+
 // 使用默认壳的运行配置，确保向导、重新加载和迁移始终访问同一个实例。
 func TestInstallAndMigrateWithCustomPrefix(t *testing.T) {
-	for _, tc := range []struct {
-		name, events       string
-		outbox, deliveries bool
-	}{
-		{"default", "", false, false},
-		{"redis", "driver: redis", false, false},
-		{"redis+outbox", "driver: redis\n  outbox: true", true, false},
-		{"database", "driver: database", true, true},
+	for _, tc := range []installStorageCase{
+		{name: "default"},
+		{name: "redis", events: "driver: redis"},
+		{name: "redis+outbox", events: "driver: redis\n  outbox: true", outbox: true},
+		{name: "database", events: "driver: database", outbox: true, deliveries: true},
+		{name: "database-queue", queueDriver: "database"},
+		{name: "database-events+redis-queue", events: "driver: database", queueDriver: "redis", outbox: true, deliveries: true},
+		{name: "database-events+database-queue", events: "driver: database", queueDriver: "database", outbox: true, deliveries: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			checkInstallAndMigrate(t, tc.events, tc.outbox, tc.deliveries)
+			checkInstallAndMigrate(t, tc)
 		})
 	}
 }
 
-func checkInstallAndMigrate(t *testing.T, events string, outbox, deliveries bool) {
+func checkInstallAndMigrate(t *testing.T, tc installStorageCase) {
 	t.Helper()
 	root := t.TempDir()
 	appPath := filepath.Join(root, "config", "app.yaml")
@@ -43,8 +49,11 @@ func checkInstallAndMigrate(t *testing.T, events string, outbox, deliveries bool
 	if err != nil {
 		t.Fatal(err)
 	}
-	if events != "" {
-		base = append(base, "\nevents:\n  "+events+"\n"...)
+	if tc.events != "" {
+		base = append(base, "\nevents:\n  "+tc.events+"\n"...)
+	}
+	if tc.queueDriver != "" {
+		base = append(base, "\nqueues:\n  driver: "+tc.queueDriver+"\n"...)
 	}
 	if err := os.WriteFile(appPath, base, 0600); err != nil {
 		t.Fatal(err)
@@ -65,6 +74,9 @@ func checkInstallAndMigrate(t *testing.T, events string, outbox, deliveries bool
 	}
 	if cfg.Database.Default != "install" || len(cfg.Database.Connections) != 1 {
 		t.Fatal("expected only the install connection in the default configuration")
+	}
+	if want := cmp.Or(tc.queueDriver, "local"); cfg.Queues.Driver != want {
+		t.Fatalf("安装前队列驱动为 %q，预期 %q", cfg.Queues.Driver, want)
 	}
 	plan, err := installation.New(platform.DefaultInstallation())
 	if err != nil {
@@ -93,6 +105,9 @@ func checkInstallAndMigrate(t *testing.T, events string, outbox, deliveries bool
 	if !strings.HasPrefix(loaded.App.Key, "base64:") || loaded.Database.Connections["install"].Prefix != "shop_" {
 		t.Fatal("missing app key or custom prefix after reload")
 	}
+	if loaded.Queues.Driver != cfg.Queues.Driver || loaded.Events.Driver != cfg.Events.Driver || loaded.Events.Outbox != cfg.Events.Outbox {
+		t.Fatalf("重载后队列驱动为 %q，事件驱动为 %q，发件箱开关为 %t", loaded.Queues.Driver, loaded.Events.Driver, loaded.Events.Outbox)
+	}
 	if ready, err := plan.EnsureInstalled(t.Context(), loaded, appPath); err != nil || !ready {
 		t.Fatalf("restart after installation: ready=%v err=%v", ready, err)
 	}
@@ -109,19 +124,24 @@ func checkInstallAndMigrate(t *testing.T, events string, outbox, deliveries bool
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkEventTables := func() {
+	checkStorageTables := func() {
 		t.Helper()
-		for name, want := range map[string]bool{"shop_event_outbox": outbox, "shop_event_deliveries": deliveries} {
+		for name, want := range map[string]bool{
+			"shop_event_outbox":     tc.outbox,
+			"shop_event_deliveries": tc.deliveries,
+			"shop_queue_messages":   tc.queueDriver == "database",
+			"queue_messages":        false,
+		} {
 			if got, err := conn.Inspector().Physical().HasTable(t.Context(), name); err != nil || got != want {
 				t.Errorf("%s exists = %v, want %v, error = %v", name, got, want, err)
 			}
 		}
 	}
-	checkEventTables()
+	checkStorageTables()
 	if err := plan.Migrate(t.Context(), manager, loaded); err != nil {
 		t.Fatal(err)
 	}
-	checkEventTables()
+	checkStorageTables()
 	if ok, err := conn.Inspector().Physical().HasTable(t.Context(), "shop_admin_users"); err != nil || !ok {
 		t.Fatalf("prefixed account table exists = %v, error = %v", ok, err)
 	}
@@ -130,7 +150,7 @@ func checkInstallAndMigrate(t *testing.T, events string, outbox, deliveries bool
 	}
 }
 
-func TestExampleIncludesOptionalReportingConnection(t *testing.T) {
+func TestExampleConfigKeepsQueueLocalAndIncludesOptionalConnections(t *testing.T) {
 	path, err := filepath.Abs(filepath.Join("..", "runtime", "config", "app.example.yaml"))
 	if err != nil {
 		t.Fatal(err)
@@ -141,5 +161,8 @@ func TestExampleIncludesOptionalReportingConnection(t *testing.T) {
 	}
 	if cfg.Database.Connections["reporting"].Options["timeout"] != "5s" {
 		t.Fatal("missing example reporting connection")
+	}
+	if cfg.Queues.Driver != "local" || cfg.Queues.Redis.Connection != "default" || cfg.Queues.Redis.Prefix != "sparq:queues" {
+		t.Fatalf("示例队列配置与内置驱动不一致，得到 %+v", cfg.Queues)
 	}
 }

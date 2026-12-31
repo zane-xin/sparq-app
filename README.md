@@ -47,13 +47,37 @@ make dev
 | `local` 或 `redis` 并设置 `events.outbox: true` | 将待发布事件与业务写入放在同一事务中 | `event_outbox` |
 | `database` | 需要数据库记录消费状态、重试和死信 | `event_outbox`、`event_deliveries` |
 
-选择 `redis` 时需配置 `redis.enabled: true` 和 `redis.addr`，使用支持 Streams 和 Lua 的 Redis 5 或更高版本。多个应用共用 Redis 时请分别设置 `events.redis.prefix`。驱动不会自动裁剪流，请根据消费进度管理保留时间和容量。
+选择 `redis` 时需配置 `redis.enabled: true` 和 `redis.addr`，使用支持 Streams 和 Lua 的 Redis 5 或更高版本。多个应用共用 Redis 时请分别设置 `events.redis.prefix`。同一事件 ID 重试时复用首次接收记录，避免重发跨越停用区间。驱动不会自动清理流、首次发布索引 `<流名>:published` 和启停历史，请根据消费进度、发件箱积压和重试窗口管理容量。
+
+数据库和 Redis 可靠事件默认尝试 5 次。插件停用前已分配的待办保留，停用期间产生的新事件跳过，临时离线的已登记订阅可在恢复后继续处理。Redis 仅提供当前死信摘要和指定消费者的单笔恢复。请同步各进程与 Redis 服务端时钟，升级时同步更新各实例。
 
 `sparq.DefaultBackground()` 会按配置启动相应的事件任务。Outbox 只保证待发布记录和业务数据一起提交，消费端需要按事件 ID 处理重复投递。数据库驱动按发布进程当前注册的订阅生成投递记录，各实例应装配相同的订阅。切换前先处理积压，停用后已有表会保留。详见 [Sparq 事件](https://github.com/zane-xin/sparq#events)。
 
+## 选择 Job 队列
+
+默认壳使用进程内队列 `local`。没有可执行的 Job 时，Worker 等待处理器注册，不轮询队列。未处理的本地任务随进程退出丢失。即使事件使用数据库，Job 仍沿用自己的队列配置。
+
+需要重启后继续处理的任务，在实例的 `config/app.yaml` 中加入或修改以下配置。
+
+```yaml
+queues:
+  driver: database
+  worker_concurrency: 1
+```
+
+首次安装时向导会在默认写库创建带实例前缀的 `queue_messages`。已有实例按下节执行迁移。也可按 [配置示例](runtime/config/app.example.yaml) 选择 `redis`，它的持久性取决于 Redis 服务端设置。切换前先处理旧队列中的待办，切换驱动不会搬移消息。详见 [Sparq 队列](https://github.com/zane-xin/sparq#queues)。
+
+## 多进程调度
+
+同一应用只让一个进程触发计划。其他副本设置 `scheduler.disabled: true` 后仍可消费共享队列。每个进程的 Job 并发默认 1，单次任务默认超时 30 秒。调整 `queues.worker_concurrency` 时请核对下游容量和连接池。
+
+使用同一应用数据库的进程按共享的插件启停状态投递和执行 Job。停用后拒绝新投递，尚未开始的旧任务保留，恢复绑定后继续处理。Worker 自动轮转可执行队列，超过 64 个队列时分组领取。
+
+调度器重启或计划重新启用后等待下一周期，跳过错过的周期。已投递的 Job 仍按队列规则处理。任务失败后默认等待 5、10、20、40 秒，共尝试 5 次。需要人工恢复时按原消息 ID 核对业务结果，防止重复处理。
+
 ## 升级已安装的实例
 
-升级或启用新的事件表时，在已安装的实例目录执行 `./sparq migrate`，成功后再运行 `./sparq run`。本地开发时从源码根目录执行 `make run ARGS="migrate"`。启动过程会核对代码资源的激活版本，缺少迁移或待审批的发布可能阻止启动。
+升级或启用新的事件表、队列表时，在已安装的实例目录执行 `./sparq migrate`，成功后再运行 `./sparq run`。本地开发时从源码根目录执行 `make run ARGS="migrate"`。启动过程会核对代码资源的激活版本，缺少迁移或待审批的发布可能阻止启动。
 
 需要同时初始化数据时，改用 `./sparq migrate --seed`。首次安装由向导自动执行初始化。日常补跑使用 `./sparq db:seed`。已成功的迁移与 Seeder 各自保留记录，重试时跳过已完成项。具体行为见[数据库准备](https://github.com/zane-xin/sparq/tree/main/cli#准备应用数据库)。
 
