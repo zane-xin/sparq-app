@@ -8,7 +8,7 @@ import (
 )
 
 // Options 为进程启动、命令发现和路由构建提供同一份扩展包清单。
-// 默认壳无需生成本地插件文件，定制入口可通过 platform.WithPlugins 指定清单。
+// 默认壳无需生成本地插件文件，定制入口可通过 platform.Plugin 的 Packages 指定清单。
 func Options(options ...platform.Option) sparq.Options {
 	return sparq.Options{
 		Config: config.Options{

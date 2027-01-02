@@ -77,7 +77,7 @@ queues:
 
 ## 升级已安装的实例
 
-**v0.25.0 仅支持全新安装。** 导入文件绑定和提交结果已合并到同一张会话表。旧版实例不能通过下面的通用迁移命令直接升级到此版本。请使用独立空库并配套 Admin v0.25.0，保留原有实例和数据。
+从 v0.25.0 升级到 v0.26.0 时，请在启动前执行迁移，为操作日志增加可空的代理授权字段，并更新 Admin v0.26.0 静态资源。早于 v0.25.0 的导入表结构无法直接升级到统一会话表，请保留原有实例和数据，使用独立空库安装。
 
 升级或启用新的事件表、队列表时，在已安装的实例目录执行 `./sparq migrate`，成功后再运行 `./sparq run`。本地开发时从源码根目录执行 `make run ARGS="migrate"`。启动过程会核对代码资源的激活版本，缺少迁移或待审批的发布可能阻止启动。
 
@@ -94,11 +94,11 @@ Packages: []sparq.Package{
 },
 ```
 
-订单包通过 `r.Commands` 声明的命令会出现在 `make run ARGS="--help"` 里。通过 `r.API` 等方法注册的路由可在已安装实例运行 `make run ARGS="route:list"` 查看。需要参与安装向导和平台迁移的插件通过 `platform.Default(platform.WithPlugins(...))` 声明。
+订单包通过 `r.Commands` 声明的命令会出现在 `make run ARGS="--help"` 里。通过 `r.API` 等方法注册的路由可在已安装实例运行 `make run ARGS="route:list"` 查看。需要参与安装向导和平台迁移的插件写进 `platform.Plugin.Packages`，见[本地插件聚合](#本地插件聚合)。该写法从 Platform `v0.26.0` 开始使用。
 
 使用可选 Captcha 版本的 Platform 时，`platform.Default()` 的网页安装向导预选站点（`sparq-site`）和人机验证（`sparq-captcha`）。取消人机验证后，管理员可直接使用账号和密码登录。组织（`sparq-org`）和前台用户（`sparq-user`）按需勾选，也可以稍后在插件管理中补装并重启。
 
-首次传入 `platform.WithPlugins(...)` 时会替换默认可选清单，后续调用按顺序追加。平台必需插件始终保留。例如，`platform.WithPlugins(site.Package())` 只提供站点，`platform.WithPlugins()` 省略全部可选插件。
+`platform.Plugin{}` 保留默认清单。首个非 `nil` 的 `Packages` 替换默认可选清单，后续列表按顺序追加。`platform.Plugin{Packages: []pluginpackage.Package{site.Package()}}` 只保留站点作为可选插件。`platform.Plugin{Packages: []pluginpackage.Package{}}` 只保留平台必需插件。
 
 ## 编译
 
@@ -223,8 +223,8 @@ import (
 
 func main() {
     sparq.Run(bootstrap.Options(
-        platform.WithPlugins(org.Package(), site.Package()),
-        platform.WithPlugins(pluginpackage.Locals(sparqPluginPackages...)...),
+        platform.Plugin{Packages: []pluginpackage.Package{org.Package(), site.Package()}},
+        platform.Plugin{Packages: pluginpackage.Locals(sparqPluginPackages...)},
     ))
 }
 ```
